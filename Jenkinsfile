@@ -20,15 +20,13 @@ pipeline {
                 bat "docker run --rm -v //var/run/docker.sock:/var/run/docker.sock aquasec/trivy:latest image --severity CRITICAL --exit-code 1 %IMAGE_NAME%:latest"
             }
         }
-        stage('4. Deploy Container') {
+                stage('4. Deploy Container') {
             steps {
-                bat """
-                    docker stop %CONTAINER_NAME% 2>nul || exit /b 0
-                    docker rm %CONTAINER_NAME% 2>nul || exit /b 0
-                    docker run -d --name %CONTAINER_NAME% -p 8085:80 %IMAGE_NAME%:latest
-                """
+                bat 'docker rm -f %CONTAINER_NAME% || ver > nul'
+                bat 'docker run -d --name %CONTAINER_NAME% -p 8085:80 %IMAGE_NAME%:latest'
             }
         }
+
     }
     post {
         success {
