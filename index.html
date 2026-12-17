@@ -53,13 +53,6 @@
       font-size: 0.8rem;
       font-weight: 600;
       letter-spacing: 0.5px;
-      transition: all 0.3s ease;
-    }
-
-    .badge.running {
-      background: rgba(245, 158, 11, 0.15);
-      color: #fbbf24;
-      border-color: #f59e0b;
     }
 
     .dot {
@@ -82,27 +75,11 @@
 
     button {
       cursor: pointer;
-      border: none;
       border-radius: 8px;
       padding: 8px 16px;
       font-size: 0.85rem;
       font-weight: 600;
       transition: all 0.2s ease;
-    }
-
-    .btn-primary {
-      background: linear-gradient(90deg, #38bdf8, #6366f1);
-      color: #fff;
-    }
-
-    .btn-primary:hover:not(:disabled) {
-      opacity: 0.9;
-      transform: translateY(-1px);
-    }
-
-    .btn-primary:disabled {
-      opacity: 0.5;
-      cursor: not-allowed;
     }
 
     .btn-secondary {
@@ -157,15 +134,6 @@
       transform: translateY(-4px);
       border-color: #38bdf8;
       background: #131c31;
-    }
-
-    .step.active-run {
-      border-color: #fbbf24;
-      box-shadow: 0 0 15px rgba(251, 191, 36, 0.25);
-    }
-
-    .step.done-run {
-      border-color: #10b981;
     }
 
     .step-status {
@@ -238,7 +206,7 @@
 
     .metrics {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(2, 1fr);
       gap: 12px;
       margin-bottom: 22px;
     }
@@ -290,14 +258,13 @@
       </div>
       <div class="controls">
         <button class="btn-secondary" id="scanReportBtn">View Trivy Scan</button>
-        <button class="btn-primary" id="runPipelineBtn">▶ Simulate Build</button>
       </div>
     </div>
 
     <header>
       <h1>Automated DevSecOps Pipeline</h1>
       <p class="subtitle">
-        Click any stage below to inspect its configuration, or trigger a simulated CI/CD build to watch container scanning and deployment in real time.
+        Click any stage below to inspect its configuration and view container security scan status.
       </p>
     </header>
 
@@ -343,16 +310,12 @@
         Monitors the repository for new commits on the main branch and triggers the Jenkins Declarative Pipeline automatically.
       </p>
       <div class="terminal" id="terminalLog">
-        <div class="log-info">[System] Pipeline idle. Ready for build trigger...</div>
-        <div class="log-success">[Latest] Revision checked out from origin/main • Build #12 PASSED</div>
+        <div class="log-info">[System] Pipeline idle. Ready for inspection...</div>
+        <div class="log-success">[Latest] Revision checked out from origin/main • DEPLOYED</div>
       </div>
     </div>
 
     <div class="metrics">
-      <div class="metric-box">
-        <div class="metric-val" id="buildCount">#12</div>
-        <div class="metric-label">Total Builds</div>
-      </div>
       <div class="metric-box">
         <div class="metric-val" style="color: #34d399;">0 Critical</div>
         <div class="metric-label">Trivy CVE Status</div>
@@ -374,7 +337,7 @@
       {
         title: "STAGE 1: GitHub Webhook & SCM Checkout",
         meta: "Branch: main",
-        desc: "Monitors the GitHub repository for commits and clones the latest source code and Jenkinsfile into the workspace."
+        desc: "Monitors the repository for new commits on the main branch and triggers the Jenkins Declarative Pipeline automatically."
       },
       {
         title: "STAGE 2: Jenkins Docker Image Build",
@@ -383,9 +346,31 @@
       },
       {
         title: "STAGE 3: Trivy Vulnerability Scanner",
-        meta: "Threshold: CRITICAL, HIGH",
+        meta: "Threshold: CRITICAL",
         desc: "Scans the newly built container OS packages and dependencies for known CVEs before allowing deployment."
       },
       {
         title: "STAGE 4: Automated Docker Deployment",
         meta: "Mapping: 8085:80",
+        desc: "Stops any existing container and launches demo-web-container mapped to port 8085."
+      },
+      {
+        title: "STAGE 5: Discord ChatOps Notification",
+        meta: "Webhook: Active",
+        desc: "Sends an automated pass or fail notification to the configured Discord server channel."
+      }
+    ];
+
+    const steps = document.querySelectorAll('.step');
+    const terminal = document.getElementById('terminalLog');
+
+    steps.forEach((step, idx) => {
+      step.addEventListener('click', () => {
+        steps.forEach(s => s.classList.remove('selected'));
+        step.classList.add('selected');
+        document.getElementById('inspectorTitle').textContent = stageDetails[idx].title;
+        document.getElementById('inspectorMeta').textContent = stageDetails[idx].meta;
+        document.getElementById('inspectorDesc').textContent = stageDetails[idx].desc;
+      });
+    });
+
