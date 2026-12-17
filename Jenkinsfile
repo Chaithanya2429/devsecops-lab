@@ -5,7 +5,12 @@ pipeline {
         IMAGE_NAME = "devsecops-demo-app"
         CONTAINER_NAME = "demo-web-container"
     }
-    
+    stages {
+        stage('1. Checkout Code') {
+            steps {
+                checkout scm
+            }
+        }
         stage('2. Build Docker Image') {
             steps {
                 bat "docker build -t %IMAGE_NAME%:latest ."
