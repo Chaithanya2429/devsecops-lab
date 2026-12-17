@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>DevSecOps CI/CD Pipeline</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DevSecOps CI/CD Pipeline Dashboard</title>
   <style>
     * {
       box-sizing: border-box;
@@ -11,130 +11,381 @@
       padding: 0;
       font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
     }
+
     body {
       min-height: 100vh;
       display: flex;
       justify-content: center;
       align-items: center;
-      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      background: linear-gradient(135deg, #090d16 0%, #162032 100%);
       color: #f8fafc;
       padding: 20px;
     }
+
     .card {
-      background: rgba(30, 41, 59, 0.85);
+      background: rgba(30, 41, 59, 0.9);
       border: 1px solid rgba(148, 163, 184, 0.2);
       border-radius: 16px;
-      padding: 40px;
-      max-width: 680px;
+      padding: 36px;
+      max-width: 780px;
       width: 100%;
-      text-align: center;
-      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+      box-shadow: 0 25px 50px rgba(0, 0, 0, 0.5);
     }
+
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
     .badge {
-      display: inline-block;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
       background: rgba(16, 185, 129, 0.15);
       color: #34d399;
       border: 1px solid #10b981;
-      padding: 6px 16px;
+      padding: 6px 14px;
       border-radius: 999px;
-      font-size: 0.85rem;
+      font-size: 0.8rem;
       font-weight: 600;
       letter-spacing: 0.5px;
-      margin-bottom: 20px;
+      transition: all 0.3s ease;
     }
+
+    .badge.running {
+      background: rgba(245, 158, 11, 0.15);
+      color: #fbbf24;
+      border-color: #f59e0b;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+      animation: pulse 1.5s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+
+    .controls {
+      display: flex;
+      gap: 10px;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 16px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      transition: all 0.2s ease;
+    }
+
+    .btn-primary {
+      background: linear-gradient(90deg, #38bdf8, #6366f1);
+      color: #fff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      opacity: 0.9;
+      transform: translateY(-1px);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      background: #0f172a;
+      color: #cbd5e1;
+      border: 1px solid #334155;
+    }
+
+    .btn-secondary:hover {
+      border-color: #38bdf8;
+      color: #fff;
+    }
+
+    header {
+      text-align: left;
+      margin-bottom: 28px;
+    }
+
     h1 {
       font-size: 2rem;
-      margin-bottom: 12px;
+      margin-bottom: 8px;
       background: linear-gradient(90deg, #38bdf8, #818cf8);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
     }
+
     p.subtitle {
       color: #94a3b8;
-      font-size: 1rem;
-      margin-bottom: 30px;
+      font-size: 0.95rem;
       line-height: 1.5;
     }
+
     .pipeline {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
       gap: 12px;
-      margin-bottom: 30px;
+      margin-bottom: 24px;
     }
+
     .step {
       background: #0f172a;
       border: 1px solid #334155;
       border-radius: 10px;
-      padding: 14px 10px;
-      transition: transform 0.2s ease, border-color 0.2s ease;
+      padding: 16px 12px;
+      text-align: center;
+      cursor: pointer;
+      position: relative;
+      transition: all 0.25s ease;
     }
-    .step:hover {
+
+    .step:hover, .step.selected {
       transform: translateY(-4px);
       border-color: #38bdf8;
+      background: #131c31;
     }
-    .step-num {
+
+    .step.active-run {
+      border-color: #fbbf24;
+      box-shadow: 0 0 15px rgba(251, 191, 36, 0.25);
+    }
+
+    .step.done-run {
+      border-color: #10b981;
+    }
+
+    .step-status {
+      position: absolute;
+      top: 8px;
+      right: 10px;
       font-size: 0.75rem;
+    }
+
+    .step-num {
+      font-size: 0.7rem;
       color: #38bdf8;
       font-weight: bold;
       margin-bottom: 4px;
     }
+
     .step-name {
-      font-size: 0.95rem;
+      font-size: 1rem;
       font-weight: 600;
       color: #f1f5f9;
     }
+
     .step-role {
       font-size: 0.75rem;
       color: #64748b;
       margin-top: 4px;
     }
-    .footer {
+
+    .inspector {
+      background: #0b1120;
+      border: 1px solid #1e293b;
+      border-radius: 10px;
+      padding: 18px;
+      margin-bottom: 20px;
+    }
+
+    .inspector-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
       font-size: 0.85rem;
+      color: #38bdf8;
+      font-weight: 600;
+    }
+
+    .inspector-desc {
+      color: #cbd5e1;
+      font-size: 0.9rem;
+      line-height: 1.5;
+      margin-bottom: 12px;
+    }
+
+    .terminal {
+      background: #050811;
+      border-radius: 8px;
+      padding: 14px;
+      font-family: 'Consolas', 'Courier New', monospace;
+      font-size: 0.8rem;
+      color: #34d399;
+      height: 145px;
+      overflow-y: auto;
+      line-height: 1.6;
+      border: 1px solid #1e293b;
+    }
+
+    .terminal .log-info { color: #94a3b8; }
+    .terminal .log-warn { color: #fbbf24; }
+    .terminal .log-success { color: #34d399; }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+
+    .metric-box {
+      background: #0f172a;
+      border: 1px solid #1e293b;
+      border-radius: 8px;
+      padding: 12px;
+      text-align: center;
+    }
+
+    .metric-val {
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+
+    .metric-label {
+      font-size: 0.75rem;
+      color: #64748b;
+      margin-top: 2px;
+    }
+
+    .footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 0.82rem;
       color: #64748b;
       border-top: 1px solid #334155;
-      padding-top: 18px;
+      padding-top: 16px;
+    }
+
+    @media (max-width: 600px) {
+      .metrics { grid-template-columns: 1fr; }
+      .card { padding: 24px; }
     }
   </style>
 </head>
 <body>
   <div class="card">
-    <div class="badge">● PIPELINE STATUS: DEPLOYED &amp; VERIFIED</div>
-    <h1>Automated DevSecOps Pipeline</h1>
-    <p class="subtitle">
-      End-to-end Continuous Integration, Container Security Scanning, and Automated Deployment running on Docker.
-    </p>
+    <div class="top-bar">
+      <div class="badge" id="statusBadge">
+        <span class="dot"></span>
+        <span id="statusText">PIPELINE STATUS: DEPLOYED &amp; VERIFIED</span>
+      </div>
+      <div class="controls">
+        <button class="btn-secondary" id="scanReportBtn">View Trivy Scan</button>
+        <button class="btn-primary" id="runPipelineBtn">▶ Simulate Build</button>
+      </div>
+    </div>
 
-    <div class="pipeline">
-      <div class="step">
+    <header>
+      <h1>Automated DevSecOps Pipeline</h1>
+      <p class="subtitle">
+        Click any stage below to inspect its configuration, or trigger a simulated CI/CD build to watch container scanning and deployment in real time.
+      </p>
+    </header>
+
+    <div class="pipeline" id="pipelineGrid">
+      <div class="step selected" data-stage="0">
+        <span class="step-status">✅</span>
         <div class="step-num">STAGE 1</div>
         <div class="step-name">GitHub</div>
         <div class="step-role">Source Code</div>
       </div>
-      <div class="step">
+      <div class="step" data-stage="1">
+        <span class="step-status">✅</span>
         <div class="step-num">STAGE 2</div>
         <div class="step-name">Jenkins</div>
         <div class="step-role">CI/CD Engine</div>
       </div>
-      <div class="step">
+      <div class="step" data-stage="2">
+        <span class="step-status">✅</span>
         <div class="step-num">STAGE 3</div>
         <div class="step-name">Trivy</div>
         <div class="step-role">CVE Scan</div>
       </div>
-      <div class="step">
+      <div class="step" data-stage="3">
+        <span class="step-status">✅</span>
         <div class="step-num">STAGE 4</div>
         <div class="step-name">Docker</div>
         <div class="step-role">Container Host</div>
       </div>
-      <div class="step">
+      <div class="step" data-stage="4">
+        <span class="step-status">✅</span>
         <div class="step-num">STAGE 5</div>
         <div class="step-name">Discord</div>
         <div class="step-role">ChatOps Alert</div>
       </div>
     </div>
 
+    <div class="inspector">
+      <div class="inspector-header">
+        <span id="inspectorTitle">STAGE 1: GitHub Webhook &amp; SCM Checkout</span>
+        <span id="inspectorMeta">Branch: main</span>
+      </div>
+      <p class="inspector-desc" id="inspectorDesc">
+        Monitors the repository for new commits on the main branch and triggers the Jenkins Declarative Pipeline automatically.
+      </p>
+      <div class="terminal" id="terminalLog">
+        <div class="log-info">[System] Pipeline idle. Ready for build trigger...</div>
+        <div class="log-success">[Latest] Revision checked out from origin/main • Build #12 PASSED</div>
+      </div>
+    </div>
+
+    <div class="metrics">
+      <div class="metric-box">
+        <div class="metric-val" id="buildCount">#12</div>
+        <div class="metric-label">Total Builds</div>
+      </div>
+      <div class="metric-box">
+        <div class="metric-val" style="color: #34d399;">0 Critical</div>
+        <div class="metric-label">Trivy CVE Status</div>
+      </div>
+      <div class="metric-box">
+        <div class="metric-val">Port 8085</div>
+        <div class="metric-label">Active Container Port</div>
+      </div>
+    </div>
+
     <div class="footer">
-      Deployed automatically on Port <strong>8085</strong> • Zero Critical Vulnerabilities Found
+      <span>Container: <strong>devsecops-demo-app:latest</strong></span>
+      <span>Environment: <strong>Production Local</strong></span>
     </div>
   </div>
-</body>
-</html>
+
+  <script>
+    const stageDetails = [
+      {
+        title: "STAGE 1: GitHub Webhook & SCM Checkout",
+        meta: "Branch: main",
+        desc: "Monitors the GitHub repository for commits and clones the latest source code and Jenkinsfile into the workspace."
+      },
+      {
+        title: "STAGE 2: Jenkins Docker Image Build",
+        meta: "Image: devsecops-demo-app:latest",
+        desc: "Executes 'docker build' using the repository Dockerfile to package the web application into an immutable container image."
+      },
+      {
+        title: "STAGE 3: Trivy Vulnerability Scanner",
+        meta: "Threshold: CRITICAL, HIGH",
+        desc: "Scans the newly built container OS packages and dependencies for known CVEs before allowing deployment."
+      },
+      {
+        title: "STAGE 4: Automated Docker Deployment",
+        meta: "Mapping: 8085:80",
